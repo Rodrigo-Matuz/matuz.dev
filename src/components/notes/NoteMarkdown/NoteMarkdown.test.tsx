@@ -220,11 +220,11 @@ describe('NoteMarkdown — footnotes', () => {
 });
 
 describe('NoteMarkdown — emphasis colors', () => {
-    it('renders bold in blue (primary)', () => {
+    it('renders bold in yellow (highlight)', () => {
         render(<NoteMarkdown content={'**Bold text**'} />);
 
         expect(screen.getByText('Bold text').className).toContain(
-            'text-primary',
+            'text-highlight',
         );
     });
 
@@ -237,12 +237,29 @@ describe('NoteMarkdown — emphasis colors', () => {
         expect(em.className).not.toContain('text-highlight');
     });
 
-    it('renders inline code in blue (primary)', () => {
+    it('renders inline code in red (warning) on the same gray background', () => {
         render(<NoteMarkdown content={'Use `inline code` here'} />);
 
-        expect(screen.getByText('inline code').className).toContain(
-            'text-primary',
-        );
+        const code = screen.getByText('inline code');
+
+        expect(code.className).toContain('text-warning');
+        expect(code.className).toContain('bg-foreground/10');
+    });
+
+    it('renders links in blue (primary)', () => {
+        render(<NoteMarkdown content={'[site](https://example.com)'} />);
+
+        expect(
+            screen.getByRole('link', { name: 'site' }).className,
+        ).toContain('text-primary');
+    });
+
+    it('renders unordered list markers in red (warning)', () => {
+        render(<NoteMarkdown content={'- First item\n- Second item'} />);
+
+        expect(
+            screen.getByText('First item', { selector: 'li' }).closest('ul'),
+        ).toHaveClass('marker:text-warning');
     });
 });
 
@@ -287,18 +304,32 @@ describe('NoteMarkdown — heading hierarchy', () => {
         );
     });
 
-    it('does not use the red-toned accent/warning colors for headings', () => {
+    it('gives each heading level its own color, with H1 in red (warning)', () => {
         render(
             <NoteMarkdown
-                content={['## H2', '### H3'].join('\n\n')}
+                content={[
+                    '# H1',
+                    '## H2',
+                    '### H3',
+                    '#### H4',
+                    '##### H5',
+                    '###### H6',
+                ].join('\n\n')}
             />,
         );
 
-        expect(screen.getByRole('heading', { level: 2 }).className).not.toMatch(
-            /\btext-(accent|warning)\b/,
-        );
-        expect(screen.getByRole('heading', { level: 3 }).className).not.toMatch(
-            /\btext-(accent|warning)\b/,
-        );
+        const colorClass = (level: 1 | 2 | 3 | 4 | 5 | 6) =>
+            screen
+                .getByRole('heading', { level })
+                .className.match(
+                    /text-(warning|success|secondary|accent|highlight|subtle)\b/,
+                )?.[1];
+
+        const colors = ([1, 2, 3, 4, 5, 6] as const).map(colorClass);
+
+        expect(colors[0]).toBe('warning');
+        expect(colors.every(Boolean)).toBe(true);
+        // Every level reads as a distinct color — no repeats.
+        expect(new Set(colors).size).toBe(colors.length);
     });
 });

@@ -267,27 +267,27 @@ export function NoteMarkdown({
                     );
                 },
                 h1: ({ children }) => (
-                    <h1 className="mt-10 font-display text-3xl tracking-[-0.03em] text-success first:mt-0">
+                    <h1 className="mt-10 font-display text-3xl tracking-[-0.03em] text-warning first:mt-0">
                         {children}
                     </h1>
                 ),
                 h2: ({ children }) => (
-                    <h2 className="mt-8 font-display text-2xl tracking-[-0.02em] text-success/90">
+                    <h2 className="mt-8 font-display text-2xl tracking-[-0.02em] text-success">
                         {children}
                     </h2>
                 ),
                 h3: ({ children }) => (
-                    <h3 className="mt-6 font-display text-xl text-success/75">
+                    <h3 className="mt-6 font-display text-xl text-secondary">
                         {children}
                     </h3>
                 ),
                 h4: ({ children }) => (
-                    <h4 className="mt-6 font-display text-lg text-highlight">
+                    <h4 className="mt-6 font-display text-lg text-accent">
                         {children}
                     </h4>
                 ),
                 h5: ({ children }) => (
-                    <h5 className="mt-6 font-display text-base font-semibold text-secondary">
+                    <h5 className="mt-6 font-display text-base font-semibold text-highlight">
                         {children}
                     </h5>
                 ),
@@ -302,7 +302,7 @@ export function NoteMarkdown({
                     </p>
                 ),
                 strong: ({ children }) => (
-                    <strong className="font-semibold text-primary">
+                    <strong className="font-semibold text-highlight">
                         {children}
                     </strong>
                 ),
@@ -342,14 +342,14 @@ export function NoteMarkdown({
                                 href?.startsWith('http') ? '_blank' : undefined
                             }
                             rel="noreferrer"
-                            className="text-success underline decoration-success/40 underline-offset-4 transition-colors hover:decoration-success"
+                            className="text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
                         >
                             {children}
                         </a>
                     );
                 },
                 ul: ({ children }) => (
-                    <ul className="mt-4 list-disc space-y-1 pl-6 text-base leading-7 text-muted marker:text-success [&_input[type='checkbox']]:mr-2 [&_input[type='checkbox']]:align-middle [&_input[type='checkbox']]:accent-emerald-400">
+                    <ul className="mt-4 list-disc space-y-1 pl-6 text-base leading-7 text-muted marker:text-warning [&_input[type='checkbox']]:mr-2 [&_input[type='checkbox']]:align-middle [&_input[type='checkbox']]:accent-emerald-400">
                         {children}
                     </ul>
                 ),
@@ -413,7 +413,7 @@ export function NoteMarkdown({
                     }
 
                     return (
-                        <code className="rounded-sm bg-foreground/10 px-1.5 py-0.5 font-mono text-[0.85em] text-primary">
+                        <code className="rounded-sm bg-foreground/10 px-1.5 py-0.5 font-mono text-[0.85em] text-warning">
                             {children}
                         </code>
                     );

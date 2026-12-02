@@ -75,7 +75,7 @@ describe('ProjectDemoPage', () => {
             ).toHaveClass('italic');
             expect(
                 screen.getByText('bold', { selector: 'strong' }),
-            ).toHaveClass('text-primary');
+            ).toHaveClass('text-highlight');
             expect(
                 screen.getByText('inline code', { selector: 'code' }),
             ).toBeInTheDocument();
