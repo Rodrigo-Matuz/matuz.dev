@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Copy as CopyIcon } from 'lucide-react';
 
 // The notes pipeline is code-split (lazy-loaded from App.tsx): KaTeX + the
 // highlight theme live in this chunk so visitors of the other pages never
@@ -19,6 +20,79 @@ import { CALLOUT_STYLES, DEFAULT_CALLOUT } from './callouts';
 
 interface NoteMarkdownProps {
     content: string;
+    codeBlockCopy?: CodeBlockCopyOptions;
+}
+
+export interface CodeBlockCopyOptions {
+    label: string;
+    notice: string;
+}
+
+interface CodeBlockProps {
+    children: ReactNode;
+    copy: CodeBlockCopyOptions;
+}
+
+function CodeBlock({ children, copy }: CodeBlockProps) {
+    const preRef = useRef<HTMLPreElement>(null);
+    const resetTimer = useRef<number | undefined>(undefined);
+    const [notice, setNotice] = useState(false);
+
+    useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+
+    const handleCopy = async () => {
+        const text = preRef.current?.textContent ?? '';
+        let copied = false;
+
+        try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+        } catch {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                copied = document.execCommand('copy');
+                document.body.removeChild(textarea);
+            } catch {
+                // Clipboard access is unavailable; do not show a false success.
+            }
+        }
+
+        if (!copied) return;
+
+        setNotice(true);
+        window.clearTimeout(resetTimer.current);
+        resetTimer.current = window.setTimeout(() => setNotice(false), 2400);
+    };
+
+    return (
+        <div className="relative mt-6">
+            <pre ref={preRef}>{children}</pre>
+            <button
+                type="button"
+                aria-label={copy.label}
+                title={copy.label}
+                onClick={handleCopy}
+                className="absolute right-2 top-2 z-10 inline-flex items-center justify-center rounded-sm border border-foreground/15 bg-background/80 p-2 text-subtle backdrop-blur-sm transition-colors hover:border-primary/60 hover:text-primary"
+            >
+                <CopyIcon size={14} aria-hidden="true" />
+            </button>
+            {notice && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute right-2 top-12 z-10 max-w-[calc(100%-1rem)] border border-warning/30 bg-background/95 px-3 py-2 text-xs leading-5 text-warning shadow-lg"
+                >
+                    {copy.notice}
+                </div>
+            )}
+        </div>
+    );
 }
 
 /**
@@ -107,7 +181,10 @@ function youtubeId(href: string): string | null {
  * definition lists, inline HTML, hidden %% comments %% and YouTube embeds.
  * Code blocks use the Sweet Dracula Monokai theme.
  */
-export function NoteMarkdown({ content }: NoteMarkdownProps): ReactNode {
+export function NoteMarkdown({
+    content,
+    codeBlockCopy,
+}: NoteMarkdownProps): ReactNode {
     const processed = preprocessCallouts(
         preprocessHighlights(stripComments(content)),
     );
@@ -190,27 +267,27 @@ export function NoteMarkdown({ content }: NoteMarkdownProps): ReactNode {
                     );
                 },
                 h1: ({ children }) => (
-                    <h1 className="mt-10 font-display text-2xl tracking-[-0.03em] text-success first:mt-0">
+                    <h1 className="mt-10 font-display text-3xl tracking-[-0.03em] text-success first:mt-0">
                         {children}
                     </h1>
                 ),
                 h2: ({ children }) => (
-                    <h2 className="mt-8 font-display text-xl tracking-[-0.02em] text-accent">
+                    <h2 className="mt-8 font-display text-2xl tracking-[-0.02em] text-success/90">
                         {children}
                     </h2>
                 ),
                 h3: ({ children }) => (
-                    <h3 className="mt-6 font-display text-lg text-warning">
+                    <h3 className="mt-6 font-display text-xl text-success/75">
                         {children}
                     </h3>
                 ),
                 h4: ({ children }) => (
-                    <h4 className="mt-6 font-display text-base text-highlight">
+                    <h4 className="mt-6 font-display text-lg text-highlight">
                         {children}
                     </h4>
                 ),
                 h5: ({ children }) => (
-                    <h5 className="mt-6 font-display text-base text-secondary">
+                    <h5 className="mt-6 font-display text-base font-semibold text-secondary">
                         {children}
                     </h5>
                 ),
@@ -341,7 +418,12 @@ export function NoteMarkdown({ content }: NoteMarkdownProps): ReactNode {
                         </code>
                     );
                 },
-                pre: ({ children }) => <pre className="mt-6">{children}</pre>,
+                pre: ({ children }) =>
+                    codeBlockCopy ? (
+                        <CodeBlock copy={codeBlockCopy}>{children}</CodeBlock>
+                    ) : (
+                        <pre className="mt-6">{children}</pre>
+                    ),
                 table: ({ children }) => (
                     <div className="mt-6 overflow-x-auto">
                         <table className="w-full border-collapse text-sm text-muted">

@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteMarkdown } from './NoteMarkdown';
 
 describe('NoteMarkdown', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
     it('renders headings and paragraphs', () => {
         render(<NoteMarkdown content={'# Title\n\nSome text.'} />);
 
@@ -42,6 +47,34 @@ describe('NoteMarkdown', () => {
             'const',
         );
         expect(document.querySelector('.hljs-number')).toHaveTextContent('1');
+    });
+
+    it('copies lesson code and shows the learning reminder', async () => {
+        const user = userEvent.setup();
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        vi.stubGlobal('navigator', {
+            ...navigator,
+            clipboard: { writeText },
+        });
+
+        render(
+            <NoteMarkdown
+                content={'```rust\nlet answer = 42;\n```'}
+                codeBlockCopy={{
+                    label: 'Copy code',
+                    notice: 'Try writing it yourself first.',
+                }}
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'Copy code' }));
+
+        await vi.waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith('let answer = 42;\n');
+            expect(screen.getByRole('status')).toHaveTextContent(
+                'Try writing it yourself first.',
+            );
+        });
     });
 
     it('opens external links in a new tab', () => {
@@ -209,6 +242,63 @@ describe('NoteMarkdown — emphasis colors', () => {
 
         expect(screen.getByText('inline code').className).toContain(
             'text-primary',
+        );
+    });
+});
+
+describe('NoteMarkdown — heading hierarchy', () => {
+    it('gives each heading level a distinct, descending font size', () => {
+        render(
+            <NoteMarkdown
+                content={[
+                    '# H1',
+                    '## H2',
+                    '### H3',
+                    '#### H4',
+                    '##### H5',
+                    '###### H6',
+                ].join('\n\n')}
+            />,
+        );
+
+        const sizeClass = (level: 1 | 2 | 3 | 4 | 5 | 6) =>
+            screen
+                .getByRole('heading', { level })
+                .className.match(/text-(3xl|2xl|xl|lg|base|sm|xs)\b/)?.[1];
+
+        // Tailwind's scale orders largest to smallest here; each level must
+        // use a strictly smaller (or equal, for the intentionally-flat H5)
+        // step than the one above it, so the hierarchy reads visually.
+        const scale = ['3xl', '2xl', 'xl', 'lg', 'base', 'sm', 'xs'];
+        const sizes = ([1, 2, 3, 4, 5, 6] as const).map(sizeClass);
+
+        expect(sizes.every(Boolean)).toBe(true);
+        for (let i = 1; i < sizes.length; i += 1) {
+            expect(scale.indexOf(sizes[i]!)).toBeGreaterThanOrEqual(
+                scale.indexOf(sizes[i - 1]!),
+            );
+        }
+        // H1-H3 strictly shrink — the levels from the bug report.
+        expect(scale.indexOf(sizes[1]!)).toBeGreaterThan(
+            scale.indexOf(sizes[0]!),
+        );
+        expect(scale.indexOf(sizes[2]!)).toBeGreaterThan(
+            scale.indexOf(sizes[1]!),
+        );
+    });
+
+    it('does not use the red-toned accent/warning colors for headings', () => {
+        render(
+            <NoteMarkdown
+                content={['## H2', '### H3'].join('\n\n')}
+            />,
+        );
+
+        expect(screen.getByRole('heading', { level: 2 }).className).not.toMatch(
+            /\btext-(accent|warning)\b/,
+        );
+        expect(screen.getByRole('heading', { level: 3 }).className).not.toMatch(
+            /\btext-(accent|warning)\b/,
         );
     });
 });

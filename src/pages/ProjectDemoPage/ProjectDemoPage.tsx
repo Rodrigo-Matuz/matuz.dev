@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
@@ -8,6 +7,7 @@ import PageShell from '$/components/layout/PageShell';
 import Section from '$/components/layout/Section';
 import BrandIcon from '$/components/ui/BrandIcon';
 import Eyebrow from '$/components/ui/Eyebrow';
+import Markdown from '$/components/content/Markdown';
 import { useLocale } from '$/lib/language';
 import { usePageMeta } from '$/lib/page-meta';
 import {
@@ -16,9 +16,6 @@ import {
     staggerContainer,
     viewportOnce,
 } from '$/lib/motion';
-
-// Reuse the notes renderer without adding its Markdown dependencies to the main bundle.
-const NoteMarkdown = lazy(() => import('$/components/notes/NoteMarkdown'));
 
 /** Extract a YouTube video ID from common URL shapes; null when not YouTube. */
 function youtubeId(href: string): string | null {
@@ -186,7 +183,11 @@ export function ProjectDemoPage() {
                                 variants={fadeUp}
                                 className="w-full min-w-0 break-words border-t-2 border-primary pt-6"
                             >
-                                <Suspense
+                                <Markdown
+                                    content={
+                                        card.demo?.paragraphs.join('\n\n') ??
+                                        ''
+                                    }
                                     fallback={card.demo?.paragraphs.map(
                                         (paragraph) => (
                                             <p
@@ -197,15 +198,7 @@ export function ProjectDemoPage() {
                                             </p>
                                         ),
                                     )}
-                                >
-                                    <NoteMarkdown
-                                        content={
-                                            card.demo?.paragraphs.join(
-                                                '\n\n',
-                                            ) ?? ''
-                                        }
-                                    />
-                                </Suspense>
+                                />
                             </motion.div>
 
                             {card.demo?.video && (
